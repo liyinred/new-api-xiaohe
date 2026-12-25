@@ -7,6 +7,7 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -28,6 +29,7 @@ func TestHardDeleteUserFailsClosedWhenAuthFenceCannotPublish(t *testing.T) {
 		return ClaimExternalIdentityWithTx(tx, ExternalIdentityProviderTelegram, user.TelegramId, user.Id)
 	}))
 	require.NoError(t, DB.Create(&Token{UserId: user.Id, Key: "hard-delete-token"}).Error)
+	require.NoError(t, DB.Create(&UserAccessToken{UserId: user.Id, TokenHash: AccessTokenFingerprint("nap_hard-delete-token")}).Error)
 	require.NoError(t, DB.Create(&TwoFA{UserId: user.Id, Secret: "secret", IsEnabled: true}).Error)
 	require.NoError(t, DB.Create(&TwoFABackupCode{UserId: user.Id, CodeHash: "hash"}).Error)
 	require.NoError(t, DB.Create(&PasskeyCredential{UserID: user.Id, CredentialID: "credential", PublicKey: "public-key"}).Error)
@@ -55,7 +57,8 @@ func TestHardDeleteUserFailsClosedWhenAuthFenceCannotPublish(t *testing.T) {
 		common.RedisEnabled, common.RDB = oldRedisEnabled, oldRDB
 	})
 
-	require.Error(t, HardDeleteUserById(user.Id))
+	_, err := HardDeleteUserById(user.Id)
+	require.Error(t, err)
 
 	var count int64
 	require.NoError(t, DB.Unscoped().Model(&User{}).Where("id = ?", user.Id).Count(&count).Error)
@@ -69,6 +72,7 @@ func TestHardDeleteUserFailsClosedWhenAuthFenceCannotPublish(t *testing.T) {
 		&UserSession{},
 		&AuthFlow{},
 		&ExternalIdentityClaim{},
+		&UserAccessToken{},
 	} {
 		require.NoError(t, DB.Unscoped().Model(record).Where("user_id = ?", user.Id).Count(&count).Error)
 		assert.EqualValues(t, 1, count)
@@ -88,6 +92,7 @@ func TestHardDeleteUserPublishesTombstoneAndPurgesAuthenticationData(t *testing.
 		return ClaimExternalIdentityWithTx(tx, ExternalIdentityProviderTelegram, user.TelegramId, user.Id)
 	}))
 	require.NoError(t, DB.Create(&Token{UserId: user.Id, Key: "hard-delete-success-token"}).Error)
+	require.NoError(t, DB.Create(&UserAccessToken{UserId: user.Id, TokenHash: AccessTokenFingerprint("nap_hard-delete-success-token")}).Error)
 	require.NoError(t, DB.Create(&TwoFA{UserId: user.Id, Secret: "secret", IsEnabled: true}).Error)
 	require.NoError(t, DB.Create(&TwoFABackupCode{UserId: user.Id, CodeHash: "hash"}).Error)
 	require.NoError(t, DB.Create(&PasskeyCredential{UserID: user.Id, CredentialID: "credential-success", PublicKey: "public-key"}).Error)
@@ -106,7 +111,9 @@ func TestHardDeleteUserPublishesTombstoneAndPurgesAuthenticationData(t *testing.
 	// user; the shared version increment must therefore query unscoped.
 	require.NoError(t, DB.Delete(&user).Error)
 
-	require.NoError(t, HardDeleteUserById(user.Id))
+	revokedAccessTokens, err := HardDeleteUserById(user.Id)
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, revokedAccessTokens)
 
 	var count int64
 	require.NoError(t, DB.Unscoped().Model(&User{}).Where("id = ?", user.Id).Count(&count).Error)
@@ -120,6 +127,7 @@ func TestHardDeleteUserPublishesTombstoneAndPurgesAuthenticationData(t *testing.
 		&UserSession{},
 		&AuthFlow{},
 		&ExternalIdentityClaim{},
+		&UserAccessToken{},
 	} {
 		require.NoError(t, DB.Unscoped().Model(record).Where("user_id = ?", user.Id).Count(&count).Error)
 		assert.Zero(t, count)
@@ -156,6 +164,49 @@ func TestIncrementFailedAttemptsCountsConcurrentFailures(t *testing.T) {
 	var reloaded TwoFA
 	require.NoError(t, DB.First(&reloaded, twoFA.Id).Error)
 	assert.Equal(t, attempts, reloaded.FailedAttempts)
+}
+
+func TestIncrementFailedAttemptsRestartsWindowAfterLockoutExpires(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		lockedUntil     time.Duration
+		failures        int
+		wantAttempts    int
+		wantLocked      bool
+		keepLockedUntil bool
+	}{
+		{name: "first failure after expiry", lockedUntil: -time.Minute, failures: 1, wantAttempts: 1, wantLocked: false},
+		{name: "max failures after expiry", lockedUntil: -time.Minute, failures: common.MaxFailAttempts, wantAttempts: common.MaxFailAttempts, wantLocked: true},
+		{name: "failure during active lockout", lockedUntil: time.Minute, failures: 1, wantAttempts: common.MaxFailAttempts, wantLocked: true, keepLockedUntil: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			truncateTables(t)
+
+			user := User{Username: "twofa-expiry-user", Password: "password"}
+			require.NoError(t, DB.Create(&user).Error)
+			lockedUntil := time.Now().Add(tc.lockedUntil)
+			twoFA := TwoFA{UserId: user.Id, Secret: "secret", IsEnabled: true, FailedAttempts: common.MaxFailAttempts, LockedUntil: &lockedUntil}
+			require.NoError(t, DB.Create(&twoFA).Error)
+			var stored TwoFA
+			require.NoError(t, DB.First(&stored, twoFA.Id).Error)
+
+			for range tc.failures {
+				require.NoError(t, (&TwoFA{Id: twoFA.Id}).IncrementFailedAttempts())
+			}
+
+			var reloaded TwoFA
+			require.NoError(t, DB.First(&reloaded, twoFA.Id).Error)
+			assert.Equal(t, tc.wantAttempts, reloaded.FailedAttempts)
+			assert.Equal(t, tc.wantLocked, reloaded.IsLocked())
+			if !tc.wantLocked {
+				assert.Nil(t, reloaded.LockedUntil)
+			}
+			if tc.keepLockedUntil {
+				require.NotNil(t, reloaded.LockedUntil)
+				assert.True(t, stored.LockedUntil.Equal(*reloaded.LockedUntil), "lockout must not be extended")
+			}
+		})
+	}
 }
 
 func TestValidateBackupCodeCanOnlySucceedOnce(t *testing.T) {
@@ -223,6 +274,57 @@ func TestPendingTwoFASetupAPIsRejectEnabledFactor(t *testing.T) {
 	assert.Zero(t, backupCodeCount)
 }
 
+func TestAuthenticatorCodeLifetime(t *testing.T) {
+	truncateTables(t)
+	factor := TwoFA{UserId: 550, IsEnabled: true, Secret: "JBSWY3DPEHPK3PXP"}
+	require.NoError(t, DB.Create(&factor).Error)
+	require.NoError(t, replaceBackupCodesWithTx(DB, factor.UserId, []string{"ABCD-1234"}))
+
+	synctest.Test(t, func(t *testing.T) {
+		current, err := totp.GenerateCode(factor.Secret, time.Now())
+		require.NoError(t, err)
+		future, err := totp.GenerateCode(factor.Secret, time.Now().Add(30*time.Second))
+		require.NoError(t, err)
+		ok, err := factor.ValidateTOTPAndUpdateUsage(future)
+		require.NoError(t, err)
+		assert.False(t, ok, "reject a code before its time window")
+		assert.Equal(t, 1, factor.FailedAttempts)
+
+		type result struct {
+			accepted bool
+			err      error
+		}
+		results := make(chan result, 2)
+		for range 2 {
+			go func(copy TwoFA) {
+				valid, err := copy.ValidateTOTPAndUpdateUsage(current)
+				results <- result{valid, err}
+			}(factor)
+		}
+		a, b := <-results, <-results
+		require.NoError(t, a.err)
+		require.NoError(t, b.err)
+		assert.NotEqual(t, a.accepted, b.accepted, "exactly one request must succeed")
+
+		ok, err = factor.ValidateBackupCodeAndUpdateUsage("ABCD-1234")
+		require.NoError(t, err)
+		require.True(t, ok)
+		require.NoError(t, factor.ResetFailedAttempts())
+		ok, err = factor.ValidateTOTPAndUpdateUsage(current)
+		require.NoError(t, err)
+		assert.False(t, ok, "recovery must not make a spent code usable again")
+		assert.Zero(t, factor.FailedAttempts, "a valid duplicate is not a bad guess")
+
+		time.Sleep(30 * time.Second) // Advance only the synctest clock.
+		ok, err = factor.ValidateTOTPAndUpdateUsage(future)
+		require.NoError(t, err)
+		require.True(t, ok)
+		ok, err = factor.ValidateTOTPAndUpdateUsage(current)
+		require.NoError(t, err)
+		assert.False(t, ok)
+	})
+}
+
 func TestSecurityFactorMutationsAdvanceUserAuthVersion(t *testing.T) {
 	truncateTables(t)
 
@@ -241,9 +343,18 @@ func TestSecurityFactorMutationsAdvanceUserAuthVersion(t *testing.T) {
 	authorization := &AuthFlowAuthorization{AuthSessionIdentity: identity, ProofID: 1, Scope: "2fa.setup", ContextHash: "setup-context", Method: "password"}
 	token, err := CreateTwoFAEnrollment(identity, authorization, "JBSWY3DPEHPK3PXP", []string{"ABCD-1234"}, time.Now().Add(time.Minute))
 	require.NoError(t, err)
-	code, err := totp.GenerateCode("JBSWY3DPEHPK3PXP", time.Now())
-	require.NoError(t, err)
-	require.NoError(t, EnableTwoFAEnrollment(identity, token, code))
+	var code string
+	synctest.Test(t, func(t *testing.T) {
+		code, err = totp.GenerateCode("JBSWY3DPEHPK3PXP", time.Now())
+		require.NoError(t, err)
+		require.NoError(t, EnableTwoFAEnrollment(identity, token, code))
+		factor, err := GetTwoFAByUserId(user.Id)
+		require.NoError(t, err)
+		require.NotNil(t, factor)
+		accepted, err := factor.ValidateTOTPAndUpdateUsage(code)
+		require.NoError(t, err)
+		assert.False(t, accepted, "the enrollment code must already be spent")
+	})
 	assertUserAuthVersion(t, user.Id, 2)
 	assert.ErrorIs(t, EnableTwoFAEnrollment(identity, token, code), ErrTwoFASetupInvalid)
 	assertUserAuthVersion(t, user.Id, 2)
@@ -337,4 +448,23 @@ func assertUserAuthVersion(t *testing.T, userID int, expected int64) {
 	var version int64
 	require.NoError(t, DB.Model(&User{}).Where("id = ?", userID).Select("auth_version").Scan(&version).Error)
 	assert.Equal(t, expected, version)
+}
+
+func TestAuthenticatorRejectsStaleFactor(t *testing.T) {
+	truncateTables(t)
+	factor := TwoFA{UserId: 551, IsEnabled: true, Secret: "JBSWY3DPEHPK3PXP"}
+	require.NoError(t, DB.Create(&factor).Error)
+	synctest.Test(t, func(t *testing.T) {
+		code, err := totp.GenerateCode(factor.Secret, time.Now())
+		require.NoError(t, err)
+		for _, change := range []map[string]any{
+			{"locked_until": time.Now().Add(time.Minute), "failed_attempts": common.MaxFailAttempts},
+			{"is_enabled": false, "locked_until": nil},
+		} {
+			require.NoError(t, DB.Model(&TwoFA{}).Where("id = ?", factor.Id).Updates(change).Error)
+			accepted, err := factor.ValidateTOTPAndUpdateUsage(code)
+			require.NoError(t, err)
+			assert.False(t, accepted)
+		}
+	})
 }
