@@ -6,7 +6,7 @@ export const apiKeysRoutes: AppRouteRecord = {
   component: '/api-keys/index',
   meta: {
     title: 'menus.apiKeys.title',
-    icon: 'ri:key-2-line',
+    icon: 'ri:key-line',
     roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
     keepAlive: true
   }

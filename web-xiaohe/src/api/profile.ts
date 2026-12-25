@@ -1,6 +1,7 @@
 import request from '@/utils/http'
 
 export interface UserProfile {
+  permissions?: { admin_permissions?: Record<string, Record<string, boolean>> }
   has_password?: boolean
   id: number
   username: string
@@ -17,6 +18,8 @@ export interface UserProfile {
 }
 
 export type AccountSecurityScope =
+  | `admin.user.${string}`
+  | 'channel.key.read'
   | 'account.password.change'
   | 'account.password.set'
   | 'account.binding.bind'
@@ -93,7 +96,7 @@ export function updateUserProfile(displayName: string) {
 export function requestPasswordSecurityProof(
   scope: AccountSecurityScope,
   password: string,
-  context?: Record<string, string>
+  context?: Record<string, string | number>
 ) {
   return request.post<SecurityProof>({
     url: '/api/verify',

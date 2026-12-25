@@ -20,8 +20,8 @@
       </div>
     </section>
 
-    <div class="grid min-w-0 gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]">
-      <ElCard class="art-card hidden self-start xl:block" shadow="never">
+    <div class="min-w-0" :class="{ 'grid gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]': isLogin }">
+      <ElCard v-if="isLogin" class="art-card hidden self-start xl:block" shadow="never">
         <ModelFilters
           :filters="filters"
           :vendors="vendors"
@@ -37,7 +37,7 @@
         <ElCard class="art-card mb-4" shadow="never">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
-              <ElButton class="xl:hidden" @click="filterDrawerVisible = true">
+              <ElButton v-if="isLogin" class="xl:hidden" @click="filterDrawerVisible = true">
                 <ArtSvgIcon icon="ri:filter-3-line" class="mr-1" />
                 {{ t('modelSquare.filters') }}
                 <ElBadge v-if="activeFilterCount" :value="activeFilterCount" class="ml-2" />
@@ -158,6 +158,7 @@
     </div>
 
     <ElDrawer
+      v-if="isLogin"
       v-model="filterDrawerVisible"
       :title="t('modelSquare.filters')"
       size="min(22rem, 90vw)"
@@ -184,6 +185,7 @@
 <script setup lang="ts">
   import { fetchSystemStatus, type SystemStatus } from '@/api/auth'
   import { fetchModelSquare, type PricingModel, type PricingVendor } from '@/api/model-square'
+  import { useUserStore } from '@/store/modules/user'
   import ModelCard from './components/ModelCard.vue'
   import ModelDetailsDrawer from './components/ModelDetailsDrawer.vue'
   import ModelFilters from './components/ModelFilters.vue'
@@ -202,6 +204,8 @@
   import { useI18n } from 'vue-i18n'
 
   defineOptions({ name: 'ModelSquare' })
+  const props = defineProps<{ systemStatus?: SystemStatus }>()
+  const { isLogin } = storeToRefs(useUserStore())
 
   const { t } = useI18n()
   const loading = ref(false)
@@ -262,13 +266,16 @@
   )
 
   /**
-   * 加载模型广场和系统币种配置
+   * 加载模型广场数据，公开页复用主页已获取的系统币种配置。
    * @returns 无返回值
    */
   const loadModelSquare = async (): Promise<void> => {
     loading.value = true
     try {
-      const [pricing, systemStatus] = await Promise.all([fetchModelSquare(), fetchSystemStatus()])
+      const [pricing, systemStatus] = await Promise.all([
+        fetchModelSquare(),
+        props.systemStatus ?? fetchSystemStatus()
+      ])
       const vendorMap = new Map(pricing.vendors.map((vendor) => [vendor.id, vendor]))
       models.value = pricing.data.map((model) => {
         const vendor = model.vendor_id ? vendorMap.get(model.vendor_id) : undefined

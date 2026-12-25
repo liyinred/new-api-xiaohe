@@ -5,6 +5,7 @@
 }
 
 .home-header,
+.public-models,
 .home-footer,
 .hero-section,
 .stats-section,
@@ -46,6 +47,10 @@
 
 .header-auth-button {
   height: var(--el-component-size);
+}
+
+.header-actions .el-button + .el-button {
+  margin-left: 0;
 }
 
 .hero-section {
@@ -459,6 +464,7 @@
 
 @media (width <= 640px) {
   .home-header,
+  .public-models,
   .home-footer,
   .hero-section,
   .stats-section,
@@ -468,7 +474,7 @@
   }
 
   .brand > span,
-  .header-actions .el-button + .el-button {
+  .header-register-button {
     display: none;
   }
 

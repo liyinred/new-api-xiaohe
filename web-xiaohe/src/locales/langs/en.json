@@ -631,6 +631,19 @@
     },
     "modelSquare": { "title": "Model Square" },
     "modelData": { "title": "Model Data" },
+    "systemSettings": {
+      "title": "System Settings",
+      "billing": "Billing & Payment",
+      "email": "Email & Notifications",
+      "auth": "Basic Authentication",
+      "oauth": "OAuth Integrations"
+    },
+    "admin": {
+      "title": "Administration",
+      "channels": "Channels",
+      "models": "Models",
+      "users": "Users"
+    },
     "apiKeys": { "title": "API Keys", "list": "Key management" },
     "usageLogs": { "title": "Usage Logs" },
     "profile": { "title": "Profile" },

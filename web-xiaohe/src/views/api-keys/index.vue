@@ -19,9 +19,7 @@
         @refresh="loadTokens"
       >
         <template #right>
-          <ElButton type="primary" @click="openCreateDialog"
-            ><ArtSvgIcon class="mr-2" icon="ri:add-line" />{{ $t('apiKeys.create') }}</ElButton
-          >
+          <ElButton type="primary" @click="openCreateDialog">{{ $t('apiKeys.create') }}</ElButton>
         </template>
       </ArtTableHeader>
 
@@ -151,6 +149,7 @@
   } from '@/api/token'
   import { fetchSystemStatus, type SystemStatus } from '@/api/auth'
   import { useTableColumns } from '@/hooks/core/useTableColumns'
+  import { tableConfig } from '@/utils/table/tableConfig'
   import {
     DEFAULT_QUOTA_PER_UNIT,
     formatQuota as formatDisplayQuota,
@@ -206,15 +205,30 @@
     }
   ])
   const { columns, columnChecks } = useTableColumns<ApiToken>(() => [
-    { prop: 'name', label: t('apiKeys.columns.name'), minWidth: 220, useSlot: true },
-    { prop: 'status', label: t('apiKeys.columns.status'), width: 90, useSlot: true },
-    { prop: 'quota', label: t('apiKeys.columns.quota'), minWidth: 150, useSlot: true },
+    {
+      prop: 'name',
+      label: t('apiKeys.columns.name'),
+      minWidth: tableConfig.widths.name,
+      useSlot: true
+    },
+    {
+      prop: 'status',
+      label: t('apiKeys.columns.status'),
+      width: tableConfig.widths.status,
+      useSlot: true
+    },
+    {
+      prop: 'quota',
+      label: t('apiKeys.columns.quota'),
+      minWidth: tableConfig.widths.quota,
+      useSlot: true
+    },
     { prop: 'expired_time', label: t('apiKeys.columns.expiration'), minWidth: 165, useSlot: true },
     { prop: 'created_time', label: t('apiKeys.columns.created'), minWidth: 165, useSlot: true },
     {
       prop: 'actions',
       label: t('apiKeys.columns.actions'),
-      width: 190,
+      width: tableConfig.widths.actions,
       fixed: 'right',
       useSlot: true
     }

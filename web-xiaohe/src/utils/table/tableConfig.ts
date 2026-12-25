@@ -34,6 +34,8 @@
  * @author Art Design Pro Team
  */
 export const tableConfig = {
+  // 统一密钥与管理员列表中的名称、状态、额度和操作列宽。
+  widths: { name: 220, status: 90, quota: 150, actions: 190 },
   // 响应数据字段映射配置，系统会从接口返回数据中按顺序查找这些字段
   // 列表数据
   recordFields: ['list', 'data', 'records', 'items', 'result', 'rows'],

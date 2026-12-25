@@ -3,3 +3,4 @@
 - `docs-xiaohe`文件夹: xiaohe定制项目说明文档
 - `xiaohe-server`文件夹: xiaohe定制整合系统
 - 不开启Vue3端口，不执行`build`操作
+- 默认不执行 `git add` 或其他写入 Git 暂存区的操作

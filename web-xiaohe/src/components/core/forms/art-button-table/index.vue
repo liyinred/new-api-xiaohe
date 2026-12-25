@@ -8,7 +8,8 @@
     :style="{ backgroundColor: buttonBgColor, color: iconColor }"
     @click="handleClick"
   >
-    <ArtSvgIcon :icon="iconContent" />
+    <ArtSvgIcon v-if="iconContent" :icon="iconContent" />
+    <span v-else-if="type === 'add'">新增</span>
   </div>
 </template>
 
@@ -36,7 +37,7 @@
 
   // 默认按钮配置
   const defaultButtons = {
-    add: { icon: 'ri:add-fill', class: 'bg-theme/12 text-theme' },
+    add: { icon: '', class: 'bg-theme/12 text-theme' },
     edit: { icon: 'ri:pencil-line', class: 'bg-secondary/12 text-secondary' },
     delete: { icon: 'ri:delete-bin-5-line', class: 'bg-error/12 text-error' },
     view: { icon: 'ri:eye-line', class: 'bg-info/12 text-info' },

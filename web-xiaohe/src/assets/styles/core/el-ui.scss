@@ -1,6 +1,8 @@
 // 优化 Element Plus 组件库默认样式
 
 :root {
+  --art-dialog-max-height: 85dvh;
+
   // 系统主色
   --main-color: var(--el-color-primary);
   --el-color-white: white !important;
@@ -117,10 +119,41 @@ html.dark .el-card {
   border-radius: var(--el-border-radius-small) !important;
 }
 
+// 弹窗整体限高，标题和操作区保留在滚动区域之外。
+.el-overlay-dialog > .el-dialog,
+.el-overlay-message-box > .el-message-box {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--art-dialog-max-height);
+  overflow: hidden;
+
+  > .el-dialog__header,
+  > .el-dialog__footer,
+  > .el-message-box__header,
+  > .el-message-box__btns {
+    flex-shrink: 0;
+  }
+
+  > .el-dialog__body,
+  > .el-message-box__content {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+// 避免默认上下边距和限高叠加后使遮罩层也出现滚动条。
+.el-overlay-dialog > .el-dialog:not(.is-align-center) {
+  margin-block: calc((100dvh - var(--art-dialog-max-height)) / 2);
+}
+
+.el-overlay-message-box > .el-message-box {
+  display: inline-flex;
+}
+
 .el-dialog {
   border-radius: 100px !important;
   border-radius: calc(var(--custom-radius) / 1.2 + 2px) !important;
-  overflow: hidden;
 }
 
 .el-dialog__header {

@@ -618,6 +618,19 @@
     },
     "modelSquare": { "title": "模型广场" },
     "modelData": { "title": "模型数据" },
+    "systemSettings": {
+      "title": "系统设置",
+      "billing": "计费与支付",
+      "email": "邮件与通知",
+      "auth": "基本身份验证",
+      "oauth": "OAuth 集成"
+    },
+    "admin": {
+      "title": "管理员",
+      "channels": "渠道",
+      "models": "模型",
+      "users": "用户"
+    },
     "apiKeys": { "title": "API 密钥", "list": "密钥管理" },
     "usageLogs": { "title": "使用日志" },
     "profile": { "title": "个人资料" },

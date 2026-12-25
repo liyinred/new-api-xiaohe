@@ -15,7 +15,15 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     path: '/',
     name: 'PublicHome',
     component: () => import('@views/home/index.vue'),
-    meta: { title: 'home.pageTitle', isHideTab: true, useSystemTitle: true }
+    meta: { title: 'home.pageTitle', isHideTab: true, useSystemTitle: true },
+    children: [
+      {
+        path: '/pricing',
+        name: 'PublicModelSquare',
+        component: () => import('@views/model-square/index.vue'),
+        meta: { title: 'menus.modelSquare.title', isHideTab: true, useSystemTitle: false }
+      }
+    ]
   },
   // 不需要登录就能访问的路由示例
   // {

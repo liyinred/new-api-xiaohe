@@ -1,0 +1,44 @@
+# 在仓库根目录执行 docker compose -f docker-compose.xiaohe.yml up -d
+include:
+  - ./docker-compose.yml
+
+services:
+  xiaohe-server:
+    image: alpine:3.22
+    platform: linux/amd64
+    restart: always
+    depends_on:
+      new-api:
+        condition: service_healthy
+    networks:
+      - new-api-network
+    ports:
+      - "8082:8082"
+    environment:
+      NEW_API_BASE_URL: http://new-api:3000
+      XIAOHE_DOWNLOAD_URL: ${XIAOHE_DOWNLOAD_URL:-https://gh-proxy.org/https://github.com/liyinred/new-api-xiaohe/raw/wenhao666/xiaohe-server/xiaohe-server-linux-amd64}
+      XIAOHE_SHA256: ${XIAOHE_SHA256:-feb64f4b1f11d4a8ab12638ed08b495439dc1ca01d5dbffde5fb573ea4b1c3b6}
+    volumes:
+      - xiaohe_data:/app
+    working_dir: /app
+    # 校验缓存，下载成功且校验通过后再替换程序。
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        file=xiaohe-server-linux-amd64
+        if [ ! -f "$$file" ] || ! echo "$$XIAOHE_SHA256  $$file" | sha256sum -c -; then
+          wget -T 60 -O "$$file.tmp" "$$XIAOHE_DOWNLOAD_URL"
+          echo "$$XIAOHE_SHA256  $$file.tmp" | sha256sum -c -
+          mv -f "$$file.tmp" "$$file"
+        fi
+        chmod +x "$$file"
+        exec "./$$file"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8082/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  xiaohe_data:

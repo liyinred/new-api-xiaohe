@@ -1,5 +1,27 @@
 import request from '@/utils/http'
 
+/** 按官方导航配置兼容布尔值、数字及字符串开关。 */
+function parseNavFlag(value: unknown, fallback: boolean): boolean {
+  const flag = String(value).trim().toLowerCase()
+  if (flag === 'true' || flag === '1') return true
+  if (flag === 'false' || flag === '0') return false
+  return fallback
+}
+
+/** 读取模型广场访问策略，未配置或配置无效时沿用官方公开访问默认值。 */
+export function getModelSquareAccess(raw?: string) {
+  let pricing
+  try {
+    pricing = JSON.parse(raw || '{}')?.pricing
+  } catch {
+    pricing = undefined
+  }
+  return {
+    enabled: parseNavFlag(pricing?.enabled ?? pricing, true),
+    requireAuth: parseNavFlag(pricing?.requireAuth, false)
+  }
+}
+
 export interface PricingVendor {
   id: number
   name: string

@@ -64,8 +64,8 @@ export const SETTING_DEFAULT_CONFIG = {
   watermarkVisible: false,
   /** 是否自动关闭 */
   autoClose: false,
-  /** 是否唯一展开 */
-  uniqueOpened: true,
+  /** 侧边栏手风琴模式，默认允许同时展开多个菜单。 */
+  uniqueOpened: false,
   /** 是否色弱模式 */
   colorWeak: false,
   /** 是否刷新 */

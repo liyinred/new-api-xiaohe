@@ -12,6 +12,14 @@
           :aria-label="$t('setting.theme.title')"
           @click="themeAnimation"
         />
+        <ElButton
+          v-if="access?.enabled"
+          class="header-auth-button"
+          text
+          @click="navigateTo(modelSquarePath)"
+        >
+          {{ $t('menus.modelSquare.title') }}
+        </ElButton>
         <template v-if="isLogin">
           <ElButton type="primary" @click="navigateTo('/dashboard/console')">
             {{ $t('home.hero.primaryAction') }}
@@ -25,14 +33,21 @@
           >
             {{ $t('home.hero.loginAction') }}
           </ElButton>
-          <ElButton class="header-auth-button" type="primary" @click="navigateTo('/auth/register')">
+          <ElButton
+            class="header-auth-button header-register-button"
+            type="primary"
+            @click="navigateTo('/auth/register')"
+          >
             {{ $t('home.hero.registerAction') }}
           </ElButton>
         </template>
       </div>
     </header>
 
-    <main>
+    <main v-if="isModelSquare" v-loading="isLoading" class="public-models py-6">
+      <RouterView v-if="canBrowse" :system-status="status" />
+    </main>
+    <main v-else>
       <section class="hero-section">
         <div class="hero-copy">
           <p class="section-eyebrow">{{ $t('home.hero.eyebrow') }}</p>
@@ -43,7 +58,7 @@
               {{ isLogin ? $t('home.hero.primaryAction') : $t('home.hero.registerAction') }}
               <ArtSvgIcon icon="ri:arrow-right-line" />
             </ElButton>
-            <ElButton size="large" @click="navigateTo('/model-square')">
+            <ElButton v-if="access?.enabled" size="large" @click="navigateTo(modelSquarePath)">
               {{ $t('home.hero.secondaryAction') }}
             </ElButton>
           </div>
@@ -149,7 +164,9 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
+  import { fetchSystemStatus } from '@/api/auth'
+  import { getModelSquareAccess } from '@/api/model-square'
   import AppConfig from '@/config'
   import { useSettingStore } from '@/store/modules/setting'
   import { useUserStore } from '@/store/modules/user'
@@ -158,11 +175,34 @@
   defineOptions({ name: 'PublicHome' })
 
   const router = useRouter()
+  const route = useRoute()
   const { t } = useI18n()
   const settingStore = useSettingStore()
   const userStore = useUserStore()
   const { isDark } = storeToRefs(settingStore)
   const { isLogin } = storeToRefs(userStore)
+
+  const { state: status, isLoading } = useAsyncState(fetchSystemStatus, undefined)
+  /** 公开页和主页入口共用后台导航配置。 */
+  const access = computed(() => status.value && getModelSquareAccess(status.value.HeaderNavModules))
+  /** 判断当前是否展示公开模型广场。 */
+  const isModelSquare = computed(() => route.name === 'PublicModelSquare')
+  /** 已登录用户继续使用控制台内的模型广场。 */
+  const modelSquarePath = computed(() => (isLogin.value ? '/model-square' : '/pricing'))
+  /** 确认访问权限后再挂载模型列表，避免游客提前请求受限数据。 */
+  const canBrowse = computed(
+    () => access.value?.enabled && (!access.value.requireAuth || isLogin.value)
+  )
+
+  /** 处理直接访问公开链接和从主页切换进入模型广场的情况。 */
+  watchEffect(() => {
+    if (!isModelSquare.value || isLoading.value) return
+    if (!access.value?.enabled) {
+      router.replace({ name: 'PublicHome' })
+    } else if (!canBrowse.value) {
+      router.replace({ name: 'Login', query: { redirect: '/model-square' } })
+    }
+  })
 
   /**
    * 计算当前主操作应跳转的页面

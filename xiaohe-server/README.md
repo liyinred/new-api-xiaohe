@@ -2,11 +2,37 @@
 
 独立的 Go 整合入口，固定监听 `8082`，复用标准库 `net/http/httputil.ReverseProxy` 转发到官方 New API，不依赖官方 Go 模块、不直接访问数据库。
 
-## 启动
+## Docker Compose 部署
+
+使用支持 Linux amd64 的 Docker 环境和 Docker Compose v2.20.0 或更高版本。将仓库根目录的 `docker-compose.xiaohe.yml` 与 `docker-compose.yml` 放在同一目录。定制版通过 `include` 复用官方服务、网络和数据卷，只需指定定制版文件。已有部署请沿用原目录和 Compose 项目名，以复用原有数据。
+
+首次部署前修改基础配置中的默认密码及对应连接串。定制版保留官方入口 `8081`，新增定制入口 `8082`。只需对外提供定制入口时，请限制外部访问 `8081`。
+
+```bash
+docker compose -f docker-compose.xiaohe.yml up -d
+docker compose -f docker-compose.xiaohe.yml ps
+docker compose -f docker-compose.xiaohe.yml logs -f xiaohe-server
+```
+
+整合服务等待 `new-api` 健康后启动，容器内通过 `http://new-api:3000` 访问上游。访问 `http://localhost:8082/healthz` 检查进程，访问 `http://localhost:8082/api/status` 检查代理和上游。
+
+首次启动从配置中的地址下载程序，校验 SHA256 后存入命名卷 `xiaohe_data`。后续启动优先复用校验通过的缓存。更新时，在同目录的 `.env` 中将 `XIAOHE_SHA256` 设置为可信发布文件的 SHA256 小写十六进制值，可同时设置 `XIAOHE_DOWNLOAD_URL` 指向对应版本。若分支文件已更新而摘要未同步，无有效缓存的新部署会校验失败。
+
+```bash
+docker compose -f docker-compose.xiaohe.yml up -d --no-deps xiaohe-server
+```
+
+停止整套服务并保留数据卷：
+
+```bash
+docker compose -f docker-compose.xiaohe.yml down
+```
+
+## 本地源码启动
 
 在 `web-xiaohe` 中执行 `pnpm build`，成功后构建钩子会先删除 `xiaohe-server/dist`，再将新 `web-xiaohe/dist` 移动到该目录（源 dist 不再保留）。构建失败不会执行迁移；删除前校验新产物包含 `index.html`。
 
-先启动官方 New API（本地现有上游端口为 `8081`），再在本目录运行：
+先在仓库根目录执行 `go run .` 启动官方 New API 后端（`8081`），再另开终端，在 `xiaohe-server` 目录启动整合服务（`8082`）。
 
 ```powershell
 $env:NEW_API_BASE_URL = 'http://localhost:8081'
@@ -25,7 +51,7 @@ go run .
 if (!(Test-Path './dist/index.html' -PathType Leaf)) { throw '请先在 web-xiaohe 执行 pnpm build' }; $env:GOOS = 'linux'; $env:GOARCH = 'amd64'; $env:CGO_ENABLED = '0'; go build -o xiaohe-server-linux-amd64 .
 ```
 
-生成的 `xiaohe-server-linux-amd64` 为 Linux x86-64 可执行文件，不能直接在 Windows 中运行。以上环境变量仅影响当前 PowerShell 会话，后续本机开发建议使用新的 PowerShell 会话。
+生成的 `xiaohe-server-linux-amd64` 为 Linux x86-64 可执行文件，不能直接在 Windows 中运行。
 
 只需将该文件上传至 Linux 服务器，无需上传 `dist`，再执行：
 

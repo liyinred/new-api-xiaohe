@@ -198,7 +198,7 @@ async function handleRouteGuard(
 }
 
 /**
- * 处理登录状态
+ * 处理登录状态，将游客访问的控制台模型广场链接转到公开页。
  * @returns true 表示可以继续，false 表示已处理跳转
  */
 function handleLoginStatus(
@@ -209,6 +209,11 @@ function handleLoginStatus(
   // 已登录或访问登录页或静态路由，直接放行
   if (userStore.isLogin || to.path === RoutesAlias.Login || isStaticRoute(to.path)) {
     return true
+  }
+
+  if (to.path === '/model-square') {
+    next({ name: 'PublicModelSquare', query: to.query, hash: to.hash, replace: true })
+    return false
   }
 
   // 未登录且访问需要权限的页面，跳转到登录页并携带 redirect 参数

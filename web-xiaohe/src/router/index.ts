@@ -4,6 +4,9 @@ import { staticRoutes } from './routes/staticRoutes'
 import { configureNProgress } from '@/utils/router'
 import { setupBeforeEachGuard } from './guards/beforeEach'
 import { setupAfterEachGuard } from './guards/afterEach'
+import { capturePluginCallback } from './plugin-callback'
+
+capturePluginCallback()
 
 // 创建路由实例
 export const router = createRouter({

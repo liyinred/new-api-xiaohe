@@ -6,7 +6,7 @@ export const dashboardRoutes: AppRouteRecord = {
   component: '/dashboard/console',
   meta: {
     title: 'menus.dashboard.console',
-    icon: 'ri:pie-chart-line',
+    icon: 'ri:dashboard-line',
     roles: ['R_SUPER', 'R_ADMIN', 'R_USER'],
     keepAlive: false,
     fixedTab: true

@@ -1,6 +1,7 @@
 import request from '@/utils/http'
 
 export interface SystemStatus {
+  HeaderNavModules?: string
   register_enabled?: boolean
   password_register_enabled?: boolean
   email_verification?: boolean
