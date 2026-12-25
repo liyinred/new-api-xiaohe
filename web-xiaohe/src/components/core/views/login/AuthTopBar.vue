@@ -1,12 +1,17 @@
 <!-- 授权页右上角组件 -->
 <template>
   <div
-    class="absolute w-full flex-cb top-4.5 z-10 flex-c !justify-end max-[1180px]:!justify-between"
+    class="absolute w-full flex-cb top-4.5 z-10 max-[1180px]:!justify-between"
+    :class="{ '!justify-end': !showBrand }"
   >
-    <div class="flex-cc !hidden max-[1180px]:!flex ml-2 max-sm:ml-6">
-      <ArtLogo class="icon" size="46" />
-      <h1 class="text-xl ont-mediumf ml-2">{{ AppConfig.systemInfo.name }}</h1>
-    </div>
+    <RouterLink
+      to="/"
+      class="flex-cc ml-6 max-sm:ml-2"
+      :class="{ '!hidden max-[1180px]:!flex': !showBrand }"
+    >
+      <ArtLogo class="icon" />
+      <span class="text-xl font-semibold ml-2">{{ AppConfig.systemInfo.name }}</span>
+    </RouterLink>
 
     <div class="flex-cc gap-1.5 mr-2 max-sm:mr-5">
       <div class="color-picker-expandable relative flex-c max-sm:!hidden">
@@ -81,6 +86,7 @@
   import AppConfig from '@/config'
 
   defineOptions({ name: 'AuthTopBar' })
+  defineProps<{ showBrand?: boolean }>()
 
   const settingStore = useSettingStore()
   const userStore = useUserStore()

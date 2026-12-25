@@ -1,106 +1,118 @@
 <!-- 注册页面 -->
 <template>
-  <div class="flex w-full h-screen">
-    <LoginLeftView />
-    <div class="relative flex-1">
-      <AuthTopBar />
-      <div class="auth-right-wrap">
-        <div class="form">
-          <h3 class="title">{{ $t('register.title') }}</h3>
-          <p class="sub-title">{{ $t('register.subTitle') }}</p>
-          <ElAlert
-            v-if="registrationDisabled"
-            class="mt-6"
-            :title="$t('register.disabled')"
-            type="warning"
-            :closable="false"
-          />
-          <ElForm
-            ref="formRef"
-            class="mt-7.5"
-            :model="formData"
-            :rules="rules"
-            label-position="top"
-            :validate-on-rule-change="false"
-            :key="formKey"
-          >
-            <ElFormItem prop="username">
-              <ElInput
-                v-model.trim="formData.username"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.username')"
-                autocomplete="username"
-              />
-            </ElFormItem>
-            <ElFormItem v-if="emailVerification" prop="email">
-              <ElInput
-                v-model.trim="formData.email"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.email')"
-                autocomplete="email"
-              />
-            </ElFormItem>
-            <ElFormItem v-if="emailVerification" prop="verificationCode">
-              <div class="flex w-full gap-3">
-                <ElInput
-                  v-model.trim="formData.verificationCode"
-                  class="custom-height"
-                  :placeholder="$t('register.placeholder.verificationCode')"
-                />
-                <ElButton
-                  class="custom-height shrink-0"
-                  :disabled="verificationCountdown > 0"
-                  :loading="verificationLoading"
-                  @click="sendVerificationCode"
-                >
-                  {{ verificationButtonText }}
-                </ElButton>
-              </div>
-            </ElFormItem>
-            <ElFormItem prop="password">
-              <ElInput
-                v-model="formData.password"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.password')"
-                type="password"
-                autocomplete="new-password"
-                show-password
-              />
-            </ElFormItem>
-            <ElFormItem prop="confirmPassword">
-              <ElInput
-                v-model="formData.confirmPassword"
-                class="custom-height"
-                :placeholder="$t('register.placeholder.confirmPassword')"
-                type="password"
-                autocomplete="new-password"
-                show-password
-                @keyup.enter="register"
-              />
-            </ElFormItem>
-            <ElFormItem prop="agreement">
-              <ElCheckbox v-model="formData.agreement">{{ $t('register.agreement') }}</ElCheckbox>
-            </ElFormItem>
+  <div class="public-page relative flex-cc min-h-dvh px-4 py-24">
+    <AuthTopBar show-brand />
+    <main class="public-panel w-full max-w-md p-6 sm:p-10">
+      <h1 class="text-center text-3xl font-semibold">{{ $t('register.title') }}</h1>
+      <p class="mt-3 text-center text-sm text-g-700">{{ $t('register.subTitle') }}</p>
+      <ElAlert
+        v-if="registrationDisabled"
+        class="mt-6"
+        :title="$t('register.disabled')"
+        type="warning"
+        :closable="false"
+      />
+      <ElForm
+        ref="formRef"
+        class="mt-7.5"
+        :model="formData"
+        :rules="rules"
+        label-position="top"
+        :validate-on-rule-change="false"
+        :key="formKey"
+      >
+        <ElFormItem prop="username">
+          <ElInput
+            v-model.trim="formData.username"
+            size="large"
+            :aria-label="$t('register.placeholder.username')"
+            :placeholder="$t('register.placeholder.username')"
+            autocomplete="username"
+            ><template #prefix><ArtSvgIcon icon="ri:user-line" /></template
+          ></ElInput>
+        </ElFormItem>
+        <ElFormItem v-if="emailVerification" prop="email">
+          <ElInput
+            v-model.trim="formData.email"
+            size="large"
+            :aria-label="$t('register.placeholder.email')"
+            :placeholder="$t('register.placeholder.email')"
+            autocomplete="email"
+            ><template #prefix><ArtSvgIcon icon="ri:mail-line" /></template
+          ></ElInput>
+        </ElFormItem>
+        <ElFormItem v-if="emailVerification" prop="verificationCode">
+          <div class="flex w-full flex-col gap-3 sm:flex-row">
+            <ElInput
+              v-model.trim="formData.verificationCode"
+              size="large"
+              autocomplete="one-time-code"
+              :aria-label="$t('register.placeholder.verificationCode')"
+              :placeholder="$t('register.placeholder.verificationCode')"
+              ><template #prefix><ArtSvgIcon icon="ri:shield-check-line" /></template
+            ></ElInput>
             <ElButton
-              class="w-full custom-height mt-3"
+              size="large"
               type="primary"
-              :disabled="registrationDisabled"
-              :loading="loading"
-              @click="register"
-              v-ripple
+              plain
+              class="shrink-0"
+              :disabled="verificationCountdown > 0"
+              :loading="verificationLoading"
+              @click="sendVerificationCode"
             >
-              {{ $t('register.submitBtnText') }}
+              {{ verificationButtonText }}
             </ElButton>
-            <div class="mt-5 text-sm text-g-600">
-              <span>{{ $t('register.hasAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Login' }">{{
-                $t('register.toLogin')
-              }}</RouterLink>
-            </div>
-          </ElForm>
+          </div>
+        </ElFormItem>
+        <ElFormItem prop="password">
+          <ElInput
+            v-model="formData.password"
+            size="large"
+            :aria-label="$t('register.placeholder.password')"
+            :placeholder="$t('register.placeholder.password')"
+            type="password"
+            autocomplete="new-password"
+            show-password
+            ><template #prefix><ArtSvgIcon icon="ri:lock-line" /></template
+          ></ElInput>
+        </ElFormItem>
+        <ElFormItem prop="confirmPassword">
+          <ElInput
+            v-model="formData.confirmPassword"
+            size="large"
+            :aria-label="$t('register.placeholder.confirmPassword')"
+            :placeholder="$t('register.placeholder.confirmPassword')"
+            type="password"
+            autocomplete="new-password"
+            show-password
+            @keyup.enter="register"
+            ><template #prefix><ArtSvgIcon icon="ri:lock-line" /></template
+          ></ElInput>
+        </ElFormItem>
+        <ElFormItem prop="agreement">
+          <ElCheckbox v-model="formData.agreement" class="!h-auto !whitespace-normal">{{
+            $t('register.agreement')
+          }}</ElCheckbox>
+        </ElFormItem>
+        <ElButton
+          class="w-full mt-3"
+          size="large"
+          type="primary"
+          :disabled="registrationDisabled"
+          :loading="loading"
+          @click="register"
+          v-ripple
+        >
+          {{ $t('register.submitBtnText') }}
+        </ElButton>
+        <div class="mt-5 text-center text-sm text-g-700">
+          <span>{{ $t('register.hasAccount') }}</span>
+          <RouterLink class="text-theme" :to="{ name: 'Login' }">{{
+            $t('register.toLogin')
+          }}</RouterLink>
         </div>
-      </div>
-    </div>
+      </ElForm>
+    </main>
   </div>
 </template>
 
@@ -276,7 +288,3 @@
     if (countdownTimer) window.clearInterval(countdownTimer)
   })
 </script>
-
-<style scoped>
-  @import '../login/style.css';
-</style>

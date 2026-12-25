@@ -1,5 +1,5 @@
 <template>
-  <div class="home-page">
+  <div class="home-page public-page">
     <header class="home-header">
       <RouterLink class="brand" to="/" :aria-label="$t('home.pageTitle')">
         <ArtLogo :size="34" />
@@ -16,6 +16,7 @@
           v-if="access?.enabled"
           class="header-auth-button"
           text
+          :aria-current="isModelSquare ? 'page' : undefined"
           @click="navigateTo(modelSquarePath)"
         >
           {{ $t('menus.modelSquare.title') }}
@@ -44,27 +45,35 @@
       </div>
     </header>
 
-    <main v-if="isModelSquare" v-loading="isLoading" class="public-models py-6">
+    <div v-if="isModelSquare" v-loading="isLoading" class="public-models py-6">
       <RouterView v-if="canBrowse" :system-status="status" />
-    </main>
+    </div>
     <main v-else>
       <section class="hero-section">
         <div class="hero-copy">
           <p class="section-eyebrow">{{ $t('home.hero.eyebrow') }}</p>
-          <h1>{{ $t('home.hero.title') }}</h1>
+          <h1 class="text-4xl leading-tight font-extrabold sm:text-5xl xl:text-6xl">
+            {{ $t('home.hero.title') }}
+          </h1>
           <p class="hero-description">{{ $t('home.hero.description') }}</p>
           <div class="hero-actions">
             <ElButton type="primary" size="large" @click="navigateTo(primaryActionPath)">
               {{ isLogin ? $t('home.hero.primaryAction') : $t('home.hero.registerAction') }}
               <ArtSvgIcon icon="ri:arrow-right-line" />
             </ElButton>
-            <ElButton v-if="access?.enabled" size="large" @click="navigateTo(modelSquarePath)">
+            <ElButton
+              v-if="access?.enabled"
+              type="primary"
+              plain
+              size="large"
+              @click="navigateTo(modelSquarePath)"
+            >
               {{ $t('home.hero.secondaryAction') }}
             </ElButton>
           </div>
         </div>
 
-        <div class="gateway-panel" aria-hidden="true">
+        <div class="gateway-panel public-panel" aria-hidden="true">
           <div class="gateway-panel__header">
             <div class="gateway-panel__title">
               <span class="status-dot"></span>

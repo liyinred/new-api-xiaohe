@@ -1,11 +1,20 @@
 <template>
   <div v-loading="loading" class="flex min-h-full flex-col gap-4">
-    <section class="art-card overflow-hidden p-5 sm:p-7">
+    <section class="overflow-hidden p-5 sm:p-7" :class="{ 'art-card': isLogin }">
       <div class="mx-auto max-w-3xl text-center">
-        <h1 class="text-2xl font-semibold text-g-900 sm:text-3xl">
+        <h1
+          :class="
+            isLogin
+              ? 'text-2xl font-semibold text-g-900 sm:text-3xl'
+              : 'text-3xl font-bold sm:text-4xl'
+          "
+        >
           {{ t('modelSquare.title') }}
         </h1>
-        <p class="mx-auto mt-2 max-w-2xl text-sm leading-6 text-g-500">
+        <p
+          class="mx-auto mt-2 max-w-2xl text-sm leading-6"
+          :class="isLogin ? 'text-g-500' : 'text-g-700'"
+        >
           {{ t('modelSquare.description') }}
         </p>
         <ElInput
@@ -13,6 +22,7 @@
           class="mx-auto mt-5 max-w-2xl"
           size="large"
           clearable
+          :aria-label="t('modelSquare.searchPlaceholder')"
           :placeholder="t('modelSquare.searchPlaceholder')"
         >
           <template #prefix><ArtSvgIcon icon="ri:search-line" /></template>
@@ -90,7 +100,11 @@
           }}</ElButton>
         </ElEmpty>
 
-        <div v-else-if="viewMode === 'card'" class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div
+          v-else-if="viewMode === 'card'"
+          class="grid gap-4 md:grid-cols-2"
+          :class="isLogin ? '2xl:grid-cols-3' : 'xl:grid-cols-3'"
+        >
           <ModelCard
             v-for="model in filteredModels"
             :key="model.model_name"

@@ -1,4 +1,40 @@
 // 全局样式
+// 主页、登录和公开模型广场共用系统主题色与品牌底色。
+.public-page {
+  --public-ink: var(--art-gray-900);
+  --public-accent: var(--el-color-primary-light-3);
+  --public-tint: color-mix(in srgb, var(--theme-color) 8%, var(--default-box-color));
+  --public-border: color-mix(in srgb, var(--theme-color) 12%, var(--default-border));
+
+  color: var(--public-ink);
+  background: linear-gradient(to bottom, var(--public-tint), var(--default-bg-color)) no-repeat
+    var(--default-bg-color);
+  background-size: 100% 100vh;
+
+  .el-button--primary:not(.is-text, .is-link, .is-plain) {
+    font-weight: var(--font-weight-semibold);
+    background-image: linear-gradient(to bottom, var(--theme-color), var(--public-accent));
+    border-color: var(--public-accent);
+
+    &:hover {
+      box-shadow: var(--el-box-shadow-light);
+    }
+  }
+}
+
+html:not(.dark) .public-page {
+  --public-ink: color-mix(in srgb, var(--art-gray-900) 75%, black);
+  --public-accent: var(--el-color-primary-dark-2);
+}
+
+.public-panel {
+  background: var(--default-box-color);
+  border: var(--el-border);
+  border-color: var(--public-border);
+  border-radius: var(--custom-radius);
+  box-shadow: var(--el-box-shadow-lighter);
+}
+
 // 顶部进度条颜色
 #nprogress .bar {
   z-index: 2400;

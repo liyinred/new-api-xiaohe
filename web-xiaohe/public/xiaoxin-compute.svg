@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="205 39 680 680" fill="none">
+  <title>小鑫智算</title>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="24">
+    <g stroke="#12B4D0">
+      <path d="M379 419 269 238Q402 111 545 88Q611 161 647 238"/>
+      <path d="M269 238Q434 222 479 169L545 88Q405 245 376 352"/>
+      <path d="M711 367 821 530Q694 643 546 670Q484 607 443 537"/>
+      <path d="M821 530Q668 542 611 590L546 670Q679 501 711 430M499 523C556 513 588 480 631 465"/>
+      <g fill="#12B4D0" stroke="none">
+        <circle cx="269" cy="238" r="41"/>
+        <circle cx="545" cy="88" r="41"/>
+        <circle cx="821" cy="530" r="41"/>
+        <circle cx="546" cy="670" r="41"/>
+      </g>
+    </g>
+    <g stroke="#0A2957">
+      <path d="M258 312Q248 414 269 532Q367 617 473 659M269 532 335 419M458 298Q550 243 589 242"/>
+      <path d="M616 105Q727 146 821 236Q844 347 832 459M821 236 752 362"/>
+      <path d="M269 532C389 542 484 439 545 380S717 241 821 236"/>
+      <g fill="#0A2957" stroke="none">
+        <circle cx="269" cy="532" r="42"/>
+        <circle cx="545" cy="380" r="39"/>
+        <circle cx="821" cy="236" r="42"/>
+      </g>
+    </g>
+  </g>
+</svg>

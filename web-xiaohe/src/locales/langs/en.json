@@ -42,7 +42,7 @@
     "hero": {
       "eyebrow": "Unified AI API gateway",
       "title": "Connect once, access leading AI models",
-      "description": "小合智流 gives teams a unified, secure and observable model access layer for API keys, quotas and usage records.",
+      "description": "小鑫智算 gives teams a unified, secure and observable model access layer for API keys, quotas and usage records.",
       "primaryAction": "Open console",
       "secondaryAction": "Browse models",
       "loginAction": "Sign in",
@@ -195,7 +195,7 @@
   },
   "login": {
     "leftView": {
-      "title": "小合智流 for multi-model access",
+      "title": "小鑫智算 for multi-model access",
       "subTitle": "Manage API keys, model quotas, and usage records in one place for simpler multi-model integration"
     },
     "title": "Welcome back",

@@ -1,66 +1,68 @@
 <!-- 登录页面 -->
 <template>
-  <div class="flex w-full h-screen">
-    <LoginLeftView />
-    <div class="relative flex-1">
-      <AuthTopBar />
-      <div class="auth-right-wrap">
-        <div class="form">
-          <h3 class="title">{{ $t('login.title') }}</h3>
-          <p class="sub-title">{{ $t('login.subTitle') }}</p>
-          <ElForm
-            ref="formRef"
-            class="mt-7.5"
-            :model="formData"
-            :rules="rules"
-            :key="formKey"
-            @keyup.enter="handleSubmit"
+  <div class="public-page relative flex-cc min-h-dvh px-4 py-24">
+    <AuthTopBar show-brand />
+    <main class="public-panel w-full max-w-md p-6 sm:p-10">
+      <h1 class="text-center text-3xl font-semibold">{{ $t('login.title') }}</h1>
+      <p class="mt-3 text-center text-sm text-g-700">{{ $t('login.subTitle') }}</p>
+      <ElForm
+        ref="formRef"
+        class="mt-7.5"
+        :model="formData"
+        :rules="rules"
+        :key="formKey"
+        @keyup.enter="handleSubmit"
+      >
+        <ElFormItem prop="username">
+          <ElInput
+            v-model.trim="formData.username"
+            size="large"
+            :aria-label="$t('login.placeholder.username')"
+            :placeholder="$t('login.placeholder.username')"
+            autocomplete="username"
           >
-            <ElFormItem prop="username">
-              <ElInput
-                v-model.trim="formData.username"
-                class="custom-height"
-                :placeholder="$t('login.placeholder.username')"
-                autocomplete="username"
-              />
-            </ElFormItem>
-            <ElFormItem prop="password">
-              <ElInput
-                v-model="formData.password"
-                class="custom-height"
-                :placeholder="$t('login.placeholder.password')"
-                type="password"
-                autocomplete="current-password"
-                show-password
-              />
-            </ElFormItem>
-            <div class="flex-cb mt-2 text-sm">
-              <ElCheckbox v-model="formData.rememberPassword">
-                {{ $t('login.rememberPwd') }}
-              </ElCheckbox>
-              <RouterLink class="text-theme" :to="{ name: 'ForgetPassword' }">
-                {{ $t('login.forgetPwd') }}
-              </RouterLink>
-            </div>
-            <ElButton
-              class="w-full custom-height mt-7.5"
-              type="primary"
-              :loading="loading"
-              @click="handleSubmit"
-              v-ripple
-            >
-              {{ $t('login.btnText') }}
-            </ElButton>
-            <div class="mt-5 text-sm text-g-600">
-              <span>{{ $t('login.noAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Register' }">
-                {{ $t('login.register') }}
-              </RouterLink>
-            </div>
-          </ElForm>
+            <template #prefix><ArtSvgIcon icon="ri:user-line" /></template>
+          </ElInput>
+        </ElFormItem>
+        <ElFormItem prop="password">
+          <ElInput
+            v-model="formData.password"
+            size="large"
+            :aria-label="$t('login.placeholder.password')"
+            :placeholder="$t('login.placeholder.password')"
+            type="password"
+            autocomplete="current-password"
+            show-password
+          >
+            <template #prefix><ArtSvgIcon icon="ri:lock-line" /></template>
+          </ElInput>
+        </ElFormItem>
+        <div class="flex-cb mt-2 text-sm">
+          <ElCheckbox v-model="formData.rememberPassword">
+            {{ $t('login.rememberPwd') }}
+          </ElCheckbox>
+          <RouterLink class="text-theme" :to="{ name: 'ForgetPassword' }">
+            {{ $t('login.forgetPwd') }}
+          </RouterLink>
         </div>
-      </div>
-    </div>
+        <ElButton
+          class="w-full mt-7.5"
+          size="large"
+          type="primary"
+          :loading="loading"
+          @click="handleSubmit"
+          v-ripple
+        >
+          {{ $t('login.btnText') }}
+        </ElButton>
+        <div class="mt-5 text-center text-sm text-g-700">
+          <span>{{ $t('login.noAccount') }}</span>
+          <RouterLink class="text-theme" :to="{ name: 'Register' }">
+            {{ $t('login.register') }}
+          </RouterLink>
+        </div>
+      </ElForm>
+    </main>
   </div>
 </template>
 
@@ -138,7 +140,3 @@
     })
   }
 </script>
-
-<style scoped>
-  @import './style.css';
-</style>
